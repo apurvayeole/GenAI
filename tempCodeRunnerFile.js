@@ -1,0 +1,1 @@
+  console.log("Chat response 1:", response1.text);

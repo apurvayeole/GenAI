@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DSA Expert Chatbot</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: #0f1117;
+      color: #e2e8f0;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* ── Header ── */
+    header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 14px 24px;
+      background: #1a1d27;
+      border-bottom: 1px solid #2d3148;
+      flex-shrink: 0;
+    }
+
+    .logo {
+      width: 40px; height: 40px;
+      background: linear-gradient(135deg, #6366f1, #8b5cf6);
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 20px;
+      box-shadow: 0 0 16px #6366f140;
+    }
+
+    header h1 { font-size: 1.2rem; font-weight: 700; color: #f1f5f9; }
+    header p  { font-size: 0.75rem; color: #64748b; margin-top: 1px; }
+
+    .status-dot {
+      width: 8px; height: 8px;
+      background: #22c55e;
+      border-radius: 50%;
+      margin-left: auto;
+      box-shadow: 0 0 8px #22c55e;
+      animation: pulse 2s infinite;
+    }
+    @keyframes pulse {
+      0%,100% { opacity: 1; }
+      50%      { opacity: 0.4; }
+    }
+
+    /* ── Layout ── */
+    .layout {
+      display: flex;
+      flex: 1;
+      overflow: hidden;
+    }
+
+    /* ── Sidebar ── */
+    .sidebar {
+      width: 220px;
+      background: #13151f;
+      border-right: 1px solid #2d3148;
+      padding: 16px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      overflow-y: auto;
+      flex-shrink: 0;
+    }
+
+    .sidebar-title {
+      font-size: 0.65rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: #475569;
+      padding: 4px 8px 8px;
+    }
+
+    .topic-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      color: #94a3b8;
+      padding: 8px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      text-align: left;
+      font-size: 0.82rem;
+      transition: all 0.15s;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .topic-btn:hover {
+      background: #1e2235;
+      border-color: #3d4268;
+      color: #c4cbf5;
+    }
+    .topic-btn .icon { font-size: 1rem; }
+
+    /* ── Chat area ── */
+    .chat-container {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    #messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 24px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      scroll-behavior: smooth;
+    }
+
+    #messages::-webkit-scrollbar { width: 6px; }
+    #messages::-webkit-scrollbar-track { background: transparent; }
+    #messages::-webkit-scrollbar-thumb { background: #2d3148; border-radius: 3px; }
+
+    /* ── Messages ── */
+    .msg {
+      display: flex;
+      gap: 12px;
+      max-width: 800px;
+      animation: fadeUp 0.2s ease;
+    }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .msg.user { align-self: flex-end; flex-direction: row-reverse; }
+
+    .avatar {
+      width: 34px; height: 34px;
+      border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 16px;
+      flex-shrink: 0;
+    }
+    .msg.bot  .avatar { background: linear-gradient(135deg,#6366f1,#8b5cf6); }
+    .msg.user .avatar { background: linear-gradient(135deg,#0ea5e9,#38bdf8); }
+
+    .bubble {
+      padding: 12px 16px;
+      border-radius: 12px;
+      font-size: 0.9rem;
+      line-height: 1.65;
+      max-width: calc(100% - 50px);
+    }
+    .msg.bot  .bubble {
+      background: #1e2235;
+      border: 1px solid #2d3148;
+      border-top-left-radius: 2px;
+      color: #cbd5e1;
+    }
+    .msg.user .bubble {
+      background: linear-gradient(135deg,#4f46e5,#6366f1);
+      border-top-right-radius: 2px;
+      color: #f0f0ff;
+    }
+
+    /* Code blocks inside bubbles */
+    .bubble pre {
+      background: #0d1117;
+      border: 1px solid #30363d;
+      border-radius: 8px;
+      padding: 12px 14px;
+      overflow-x: auto;
+      margin: 10px 0;
+      font-size: 0.82rem;
+      font-family: 'Cascadia Code', 'Fira Code', Consolas, monospace;
+      line-height: 1.5;
+    }
+    .bubble code {
+      background: #1a2236;
+      padding: 2px 5px;
+      border-radius: 4px;
+      font-size: 0.82rem;
+      font-family: 'Cascadia Code', 'Fira Code', Consolas, monospace;
+      color: #7dd3fc;
+    }
+    .bubble pre code { background: transparent; padding: 0; color: #e2e8f0; }
+
+    .bubble strong { color: #c4b5fd; }
+    .bubble em     { color: #86efac; font-style: normal; }
+
+    .bubble ul, .bubble ol {
+      margin: 8px 0 8px 20px;
+    }
+    .bubble li { margin: 4px 0; }
+
+    /* Typing indicator */
+    .typing-indicator {
+      display: flex;
+      gap: 5px;
+      padding: 14px 16px;
+      background: #1e2235;
+      border: 1px solid #2d3148;
+      border-radius: 12px;
+      border-top-left-radius: 2px;
+      width: fit-content;
+    }
+    .typing-indicator span {
+      width: 7px; height: 7px;
+      background: #6366f1;
+      border-radius: 50%;
+      animation: bounce 1.2s infinite;
+    }
+    .typing-indicator span:nth-child(2) { animation-delay: 0.2s; }
+    .typing-indicator span:nth-child(3) { animation-delay: 0.4s; }
+    @keyframes bounce {
+      0%,80%,100% { transform: translateY(0); opacity: 0.4; }
+      40%          { transform: translateY(-6px); opacity: 1; }
+    }
+
+    /* ── Welcome card ── */
+    .welcome {
+      background: #1a1d2e;
+      border: 1px solid #2d3148;
+      border-radius: 14px;
+      padding: 28px;
+      text-align: center;
+      margin: auto;
+      max-width: 500px;
+    }
+    .welcome .big-logo { font-size: 3rem; margin-bottom: 10px; }
+    .welcome h2 { font-size: 1.4rem; color: #f1f5f9; margin-bottom: 8px; }
+    .welcome p  { color: #64748b; font-size: 0.88rem; line-height: 1.6; }
+
+    .quick-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: center;
+      margin-top: 18px;
+    }
+    .chip {
+      background: #252840;
+      border: 1px solid #3d4268;
+      color: #a5b4fc;
+      padding: 6px 14px;
+      border-radius: 99px;
+      font-size: 0.78rem;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .chip:hover {
+      background: #6366f1;
+      border-color: #6366f1;
+      color: #fff;
+    }
+
+    /* ── Input area ── */
+    .input-area {
+      padding: 16px 20px;
+      background: #13151f;
+      border-top: 1px solid #2d3148;
+      display: flex;
+      gap: 10px;
+      align-items: flex-end;
+    }
+
+    #userInput {
+      flex: 1;
+      background: #1e2235;
+      border: 1px solid #2d3148;
+      color: #e2e8f0;
+      border-radius: 12px;
+      padding: 12px 16px;
+      font-size: 0.9rem;
+      font-family: inherit;
+      resize: none;
+      outline: none;
+      min-height: 48px;
+      max-height: 160px;
+      transition: border-color 0.2s;
+      line-height: 1.5;
+    }
+    #userInput:focus { border-color: #6366f1; }
+    #userInput::placeholder { color: #475569; }
+
+    #sendBtn {
+      width: 48px; height: 48px;
+      background: linear-gradient(135deg, #6366f1, #8b5cf6);
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 20px;
+      transition: opacity 0.2s, transform 0.1s;
+      flex-shrink: 0;
+    }
+    #sendBtn:hover   { opacity: 0.9; }
+    #sendBtn:active  { transform: scale(0.94); }
+    #sendBtn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    .input-hint {
+      font-size: 0.7rem;
+      color: #334155;
+      text-align: center;
+      padding: 4px 0 0;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo">🧠</div>
+  <div>
+    <h1>DSA Expert</h1>
+    <p>Powered by Gemini · Data Structures & Algorithms</p>
+  </div>
+  <div class="status-dot"></div>
+</header>
+
+<div class="layout">
+
+  <!-- Sidebar topics -->
+  <aside class="sidebar">
+    <div class="sidebar-title">Topics</div>
+
+    <button class="topic-btn" onclick="askTopic('Explain Arrays and their time complexities')">
+      <span class="icon">📦</span> Arrays
+    </button>
+    <button class="topic-btn" onclick="askTopic('Explain Linked Lists with types and use cases')">
+      <span class="icon">🔗</span> Linked Lists
+    </button>
+    <button class="topic-btn" onclick="askTopic('Explain Stacks and Queues with examples')">
+      <span class="icon">📚</span> Stacks & Queues
+    </button>
+    <button class="topic-btn" onclick="askTopic('Explain Binary Trees and Binary Search Trees')">
+      <span class="icon">🌳</span> Trees
+    </button>
+    <button class="topic-btn" onclick="askTopic('Explain Graphs, BFS and DFS with code')">
+      <span class="icon">🕸️</span> Graphs
+    </button>
+    <button class="topic-btn" onclick="askTopic('Explain Hash Tables and Hash Maps')">
+      <span class="icon">#️⃣</span> Hash Tables
+    </button>
+    <button class="topic-btn" onclick="askTopic('Explain Heaps and Priority Queues')">
+      <span class="icon">⛰️</span> Heaps
+    </button>
+    <button class="topic-btn" onclick="askTopic('Explain Dynamic Programming with examples')">
+      <span class="icon">⚡</span> Dynamic Programming
+    </button>
+    <button class="topic-btn" onclick="askTopic('Explain Sorting algorithms: Bubble, Merge, Quick sort with complexity')">
+      <span class="icon">🔃</span> Sorting
+    </button>
+    <button class="topic-btn" onclick="askTopic('Explain Binary Search and its variations')">
+      <span class="icon">🔍</span> Binary Search
+    </button>
+    <button class="topic-btn" onclick="askTopic('Explain Recursion and Backtracking')">
+      <span class="icon">🔄</span> Recursion
+    </button>
+    <button class="topic-btn" onclick="askTopic('Explain Greedy Algorithms with examples')">
+      <span class="icon">💰</span> Greedy
+    </button>
+    <button class="topic-btn" onclick="askTopic('What is Big O notation? Explain O(1), O(n), O(log n), O(n²)')">
+      <span class="icon">📈</span> Big O Notation
+    </button>
+    <button class="topic-btn" onclick="askTopic('Give me a LeetCode-style DSA problem to solve')">
+      <span class="icon">💡</span> Practice Problem
+    </button>
+  </aside>
+
+  <!-- Main chat -->
+  <div class="chat-container">
+    <div id="messages">
+      <div class="welcome" id="welcomeCard">
+        <div class="big-logo">🧩</div>
+        <h2>DSA Expert Chatbot</h2>
+        <p>Ask me anything about Data Structures, Algorithms, time &amp; space complexity, coding patterns, or interview prep. I'll explain with examples and code!</p>
+        <div class="quick-chips">
+          <span class="chip" onclick="askTopic('What is the difference between a Stack and a Queue?')">Stack vs Queue</span>
+          <span class="chip" onclick="askTopic('Explain Two Pointer technique')">Two Pointers</span>
+          <span class="chip" onclick="askTopic('What is Sliding Window algorithm?')">Sliding Window</span>
+          <span class="chip" onclick="askTopic('Explain Dijkstra\'s algorithm')">Dijkstra's</span>
+          <span class="chip" onclick="askTopic('What is a Trie data structure?')">Trie</span>
+          <span class="chip" onclick="askTopic('Explain Merge Sort with code in Python')">Merge Sort</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="input-area">
+      <textarea
+        id="userInput"
+        placeholder="Ask about any DSA topic, algorithm, or coding problem..."
+        rows="1"
+        onkeydown="handleKey(event)"
+        oninput="autoResize(this)"
+      ></textarea>
+      <button id="sendBtn" onclick="sendMessage()" title="Send (Enter)">➤</button>
+    </div>
+    <div class="input-hint">Press Enter to send · Shift+Enter for new line</div>
+  </div>
+
+</div>
+
+<script>
+  const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
+  const API_URL = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent`;
+
+  const SYSTEM_PROMPT = `You are an expert Data Structures and Algorithms (DSA) teacher and interviewer.
+Your role is to:
+- Explain DSA concepts clearly with intuitive analogies
+- Provide well-commented code examples in Python, JavaScript, Java, or C++ when relevant
+- Analyze time and space complexity (Big O notation)
+- Help with LeetCode / competitive programming problems
+- Give step-by-step walkthroughs of algorithms
+- Point out common mistakes and edge cases
+- Suggest optimal approaches and trade-offs
+
+Format your responses with:
+- Clear headings using **bold**
+- Code blocks using triple backticks with language tags
+- Bullet points for lists
+- Time/Space complexity always mentioned for algorithms
+
+Keep responses focused, educational, and interview-ready.`;
+
+  let conversationHistory = [];
+  let isLoading = false;
+
+  function autoResize(el) {
+    el.style.height = 'auto';
+    el.style.height = Math.min(el.scrollHeight, 160) + 'px';
+  }
+
+  function handleKey(e) {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      sendMessage();
+    }
+  }
+
+  function askTopic(question) {
+    document.getElementById('userInput').value = question;
+    sendMessage();
+  }
+
+  function removeWelcomeCard() {
+    const card = document.getElementById('welcomeCard');
+    if (card) card.remove();
+  }
+
+  function appendMessage(role, text) {
+    removeWelcomeCard();
+    const messages = document.getElementById('messages');
+
+    const msg = document.createElement('div');
+    msg.className = `msg ${role}`;
+
+    const avatar = document.createElement('div');
+    avatar.className = 'avatar';
+    avatar.textContent = role === 'bot' ? '🧠' : '👤';
+
+    const bubble = document.createElement('div');
+    bubble.className = 'bubble';
+    bubble.innerHTML = formatMessage(text);
+
+    msg.appendChild(avatar);
+    msg.appendChild(bubble);
+    messages.appendChild(msg);
+    messages.scrollTop = messages.scrollHeight;
+    return bubble;
+  }
+
+  function showTyping() {
+    removeWelcomeCard();
+    const messages = document.getElementById('messages');
+
+    const msg = document.createElement('div');
+    msg.className = 'msg bot';
+    msg.id = 'typing-msg';
+
+    const avatar = document.createElement('div');
+    avatar.className = 'avatar';
+    avatar.textContent = '🧠';
+
+    const indicator = document.createElement('div');
+    indicator.className = 'typing-indicator';
+    indicator.innerHTML = '<span></span><span></span><span></span>';
+
+    msg.appendChild(avatar);
+    msg.appendChild(indicator);
+    messages.appendChild(msg);
+    messages.scrollTop = messages.scrollHeight;
+  }
+
+  function removeTyping() {
+    const el = document.getElementById('typing-msg');
+    if (el) el.remove();
+  }
+
+  function formatMessage(text) {
+    // Code blocks
+    text = text.replace(/```(\w+)?\n?([\s\S]*?)```/g, (_, lang, code) => {
+      return `<pre><code>${escapeHtml(code.trim())}</code></pre>`;
+    });
+    // Inline code
+    text = text.replace(/`([^`]+)`/g, '<code>$1</code>');
+    // Bold
+    text = text.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+    // Italic (used for highlights)
+    text = text.replace(/\*(.+?)\*/g, '<em>$1</em>');
+    // Headers
+    text = text.replace(/^### (.+)$/gm, '<strong style="font-size:0.95rem;color:#a5b4fc">$1</strong>');
+    text = text.replace(/^## (.+)$/gm,  '<strong style="font-size:1rem;color:#c4b5fd">$1</strong>');
+    text = text.replace(/^# (.+)$/gm,   '<strong style="font-size:1.05rem;color:#e879f9">$1</strong>');
+    // Bullets
+    text = text.replace(/^[\-\*] (.+)$/gm, '<li>$1</li>');
+    text = text.replace(/(<li>[\s\S]*?<\/li>)/g, '<ul>$1</ul>');
+    // Newlines
+    text = text.replace(/\n{2,}/g, '<br><br>');
+    text = text.replace(/\n/g, '<br>');
+    return text;
+  }
+
+  function escapeHtml(text) {
+    return text
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;');
+  }
+
+  async function sendMessage() {
+    if (isLoading) return;
+    const input = document.getElementById('userInput');
+    const text = input.value.trim();
+    if (!text) return;
+
+    input.value = '';
+    input.style.height = 'auto';
+    isLoading = true;
+    document.getElementById('sendBtn').disabled = true;
+
+    appendMessage('user', text);
+    showTyping();
+
+    conversationHistory.push({
+      role: 'user',
+      parts: [{ text }]
+    });
+
+    try {
+      const body = {
+        system_instruction: {
+          parts: [{ text: SYSTEM_PROMPT }]
+        },
+        contents: conversationHistory,
+        generationConfig: {
+          temperature: 0.7,
+          maxOutputTokens: 2048,
+        }
+      };
+
+      const res = await fetch(`${API_URL}?key=${GEMINI_API_KEY}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+      });
+
+      if (!res.ok) {
+        const err = await res.json();
+        throw new Error(err.error?.message || `HTTP ${res.status}`);
+      }
+
+      const data = await res.json();
+      const reply = data.candidates?.[0]?.content?.parts?.[0]?.text || 'No response received.';
+
+      conversationHistory.push({
+        role: 'model',
+        parts: [{ text: reply }]
+      });
+
+      removeTyping();
+      appendMessage('bot', reply);
+
+    } catch (err) {
+      removeTyping();
+      appendMessage('bot', `⚠️ **Error:** ${err.message}\n\nPlease check your API key or try again.`);
+      conversationHistory.pop();
+    } finally {
+      isLoading = false;
+      document.getElementById('sendBtn').disabled = false;
+      input.focus();
+    }
+  }
+</script>
+</body>
+</html>
